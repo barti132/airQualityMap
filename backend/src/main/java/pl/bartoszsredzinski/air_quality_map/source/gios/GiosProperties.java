@@ -18,6 +18,8 @@ import java.time.Duration;
  * @param readTimeout     limit czasu oczekiwania na odpowiedź
  * @param concurrency     liczba równoległych zapytań o pomiary (API ma limity zapytań na minutę)
  * @param stationPageSize rozmiar strony przy pobieraniu listy stacji
+ * @param readingsPerSensor ile najnowszych godzinowych pomiarów pobierać na stanowisko w jednym cyklu
+ *                          (zapisy są idempotentne, więc kilka godzin leczy luki po awarii)
  * @param sensorCacheTtl  jak długo trzymać w pamięci listę stanowisk stacji (zmienia się rzadko)
  * @param retry           ponawianie nieudanych zapytań
  */
@@ -28,6 +30,7 @@ public record GiosProperties(@DefaultValue("false") boolean enabled,
                              @DefaultValue("5s") @NotNull Duration connectTimeout,
                              @DefaultValue("15s") @NotNull Duration readTimeout, @DefaultValue("4") @Min(1) int concurrency,
                              @DefaultValue("1000") @Min(1) int stationPageSize,
+                             @DefaultValue("6") @Min(1) int readingsPerSensor,
                              @DefaultValue("24h") @NotNull Duration sensorCacheTtl, @DefaultValue @Valid Retry retry){
 
     /**

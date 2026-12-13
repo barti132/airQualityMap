@@ -1,0 +1,78 @@
+{
+  "@context": {
+    "meta": "https://schema.org/meta",
+    "totalPages": "https://schema.org/totalPages",
+    "links": "https://schema.org/links"
+  },
+  "@context": {
+    "Lista danych pomiarowych": {
+      "@id": "https://api.gios.gov.pl/pjp-api/v1/rest/data/getData"
+    },
+    "links": "https://schema.org/relatedLink",
+    "totalPages": "https://schema.org/numberOfPages"
+  },
+  "Lista danych pomiarowych": [
+    {
+      "Kod stanowiska": "DsCzerStraza-NO2-1g",
+      "Data": "2026-12-02 23:00:00",
+      "Wartość": 2.4
+    },
+    {
+      "Kod stanowiska": "DsCzerStraza-NO2-1g",
+      "Data": "2026-12-02 22:00:00",
+      "Wartość": 1.9
+    },
+    {
+      "Kod stanowiska": "DsCzerStraza-NO2-1g",
+      "Data": "2026-12-02 21:00:00",
+      "Wartość": 2.3
+    },
+    {
+      "Kod stanowiska": "DsCzerStraza-NO2-1g",
+      "Data": "2026-12-02 20:00:00",
+      "Wartość": 3.5
+    },
+    {
+      "Kod stanowiska": "DsCzerStraza-NO2-1g",
+      "Data": "2026-12-02 19:00:00",
+      "Wartość": 3.7
+    },
+    {
+      "Kod stanowiska": "DsCzerStraza-NO2-1g",
+      "Data": "2026-12-02 18:00:00",
+      "Wartość": 5.0
+    }
+  ],
+  "meta": {
+    "dc:description": "Usługa sieciowa udostępniająca wyniki jednogodzinnych pomiarów dwutlenku siarki (SO2), dwutlenku azotu (NO2), pyłu PM10, pyłu PM2,5, tlenku węgla (CO), benzenu (C6H6), ozonu (O3), od ostatniego dostępnego wyniku do trzeciej doby wstecz, na podstawie identyfikatora stanowiska pomiarowego. Dane udostępniane są w czasie lokalnym w jednostce μg/m3",
+    "sy:updateFrequency": "1",
+    "dc:language": "pol (ISO 639-2 / ISO 639-3)",
+    "schema:contentType": "application/ld+json",
+    "schema:provider": {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "address": {
+        "@type": "PostalAddress",
+        "addressLocality": "Warszawa",
+        "postalCode": "02-362",
+        "streetAddress": "Bitwy Warszawskiej 1920 3"
+      },
+      "email": "api@gios.gov.pl",
+      "name": "Główny Inspektorat Ochrony Środowiska"
+    },
+    "schema:dateModified": "03.11.2022",
+    "dc:title": "Bieżące dane pomiarowe z wybranego stanowiska",
+    "schema:datePublished": "10.04.2017",
+    "schema:keywords": "dane pomiarowe, wyniki pomiarów, powietrze, jakość powietrza, zanieczyszczenie powietrza, stacje pomiarowe, stanowiska pomiarowe, monitoring powietrza, Państwowy Monitoring Środowiska, środowisko, stan środowiska",
+    "sy:updatePeriod": "hourly",
+    "schema:isPartOf": "Państwowy Monitoring Środowiska, Jakość powietrza"
+  },
+  "links": {
+    "next": "https://api.gios.gov.pl/pjp-api/v1/rest/data/getData/50?size=6&page=1&size=6",
+    "last": "https://api.gios.gov.pl/pjp-api/v1/rest/data/getData/50?size=6&page=11&size=6",
+    "prev": "https://api.gios.gov.pl/pjp-api/v1/rest/data/getData/50?size=6&page=0&size=6",
+    "self": "https://api.gios.gov.pl/pjp-api/v1/rest/data/getData/50?size=6&page=0&size=6",
+    "first": "https://api.gios.gov.pl/pjp-api/v1/rest/data/getData/50?size=6&page=0&size=6"
+  },
+  "totalPages": 12
+}

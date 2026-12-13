@@ -19,6 +19,19 @@ final class GiosTestProperties{
     }
 
     /**
+     * Jak {@link #bind}, ale z krótkim ponawianiem (1 powtórka, 10 ms) i read timeoutem 1 s, żeby testy
+     * błędów nie trwały długo. Podane {@code overrides} mają pierwszeństwo.
+     */
+    static GiosProperties bindFast(String baseUrl, String... overrides){
+        String[] defaults = {"retry.max-retries", "1", "retry.initial-delay", "10ms", "read-timeout", "1s"};
+        String[] merged = new String[defaults.length + overrides.length];
+        System.arraycopy(defaults, 0, merged, 0, defaults.length);
+        System.arraycopy(overrides, 0, merged, defaults.length, overrides.length);
+
+        return bind(baseUrl, merged);
+    }
+
+    /**
      * @param overrides pary klucz i wartość względem prefiksu {@code aqm.sources.gios},
      *                  np. {@code "retry.max-retries", "2"}
      */

@@ -12,8 +12,10 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import pl.bartoszsredzinski.air_quality_map.source.AirQualitySource;
 
 import java.net.http.HttpClient;
+import java.time.Clock;
 
 @Configuration(proxyBeanMethods = false)
 @ConditionalOnProperty(prefix = "aqm.sources.gios", name = "enabled", havingValue = "true")
@@ -48,6 +50,16 @@ class GiosClientConfig{
                 .build();
 
         return new RetryTemplate(policy);
+    }
+
+    @Bean
+    GiosApiClient giosApiClient(RestClient giosRestClient, RetryTemplate giosRetryTemplate, GiosProperties properties){
+        return new GiosApiClient(giosRestClient, giosRetryTemplate, properties.stationPageSize());
+    }
+
+    @Bean
+    AirQualitySource giosSource(GiosApiClient giosApiClient, GiosProperties properties, Clock clock){
+        return new GiosSource(giosApiClient, properties, clock);
     }
 
     static boolean isRetryable(Throwable throwable){

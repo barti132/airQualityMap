@@ -6,7 +6,11 @@ import org.springframework.context.ApplicationContext;
 import org.springframework.core.retry.RetryTemplate;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.web.client.RestClient;
+import pl.bartoszsredzinski.air_quality_map.source.AirQualitySource;
+import pl.bartoszsredzinski.air_quality_map.station.SourceType;
 import pl.bartoszsredzinski.air_quality_map.support.SqliteIntegrationTest;
+
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -27,5 +31,18 @@ class GiosWiringTest extends SqliteIntegrationTest{
         assertThat(context.getBean("giosRetryTemplate")).isInstanceOf(RetryTemplate.class);
         assertThat(context.getBean(GiosProperties.class)
                 .enabled()).isTrue();
+    }
+
+    // Warstwa ingest dostanie wszystkie źródła jako List<AirQualitySource>.
+    @Test
+    void exposesGiosAsAirQualitySource(){
+        Map<String, AirQualitySource> sources = context.getBeansOfType(AirQualitySource.class);
+
+        assertThat(sources).hasSize(1);
+        AirQualitySource gios = sources.values()
+                .iterator()
+                .next();
+        assertThat(gios.id()).isEqualTo("gios");
+        assertThat(gios.type()).isEqualTo(SourceType.REFERENCE);
     }
 }
