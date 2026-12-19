@@ -20,7 +20,8 @@ import java.time.Duration;
  * @param stationPageSize rozmiar strony przy pobieraniu listy stacji
  * @param readingsPerSensor ile najnowszych godzinowych pomiarów pobierać na stanowisko w jednym cyklu
  *                          (zapisy są idempotentne, więc kilka godzin leczy luki po awarii)
- * @param sensorCacheTtl  jak długo trzymać w pamięci listę stanowisk stacji (zmienia się rzadko)
+ * @param sensorCacheTtl  jak długo trzymać w pamięci listę stanowisk stacji oraz informację, że stanowisko
+ *                        jest manualne (jedno i drugie zmienia się rzadko)
  * @param retry           ponawianie nieudanych zapytań
  */
 @Validated

@@ -23,11 +23,13 @@ class GiosApiClient{
     private final RestClient restClient;
     private final RetryTemplate retryTemplate;
     private final int stationPageSize;
+    private final GiosManualSensors manualSensors;
 
-    GiosApiClient(RestClient restClient, RetryTemplate retryTemplate, int stationPageSize){
+    GiosApiClient(RestClient restClient, RetryTemplate retryTemplate, int stationPageSize, GiosManualSensors manualSensors){
         this.restClient = restClient;
         this.retryTemplate = retryTemplate;
         this.stationPageSize = stationPageSize;
+        this.manualSensors = manualSensors;
     }
 
     List<GiosDto.Station> fetchStations(){
@@ -40,6 +42,10 @@ class GiosApiClient{
     }
 
     List<GiosDto.Measurement> fetchMeasurements(long sensorId, int size){
+        if(manualSensors.contains(sensorId)){
+            return List.of();
+        }
+
         try{
             GiosDto.DataPage page = call("measurements of sensor " + sensorId, () -> restClient.get()
                     .uri("/data/getData/{sensorId}?size={size}", sensorId, size)
@@ -49,7 +55,8 @@ class GiosApiClient{
             return page == null || page.measurements() == null ? List.of() : page.measurements();
         }catch(GiosApiException e){
             if(isManualSensorError(e)){
-                log.debug("Sensor {} is manual, no current measurements", sensorId);
+                log.debug("Sensor {} is manual, no current measurements; not asking again until the memory expires", sensorId);
+                manualSensors.add(sensorId);
                 return List.of();
             }
             throw e;

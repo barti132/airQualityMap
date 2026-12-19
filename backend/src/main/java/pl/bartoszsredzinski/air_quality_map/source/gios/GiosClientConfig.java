@@ -53,8 +53,8 @@ class GiosClientConfig{
     }
 
     @Bean
-    GiosApiClient giosApiClient(RestClient giosRestClient, RetryTemplate giosRetryTemplate, GiosProperties properties){
-        return new GiosApiClient(giosRestClient, giosRetryTemplate, properties.stationPageSize());
+    GiosApiClient giosApiClient(RestClient giosRestClient, RetryTemplate giosRetryTemplate, GiosProperties properties, Clock clock){
+        return new GiosApiClient(giosRestClient, giosRetryTemplate, properties.stationPageSize(), new GiosManualSensors(properties.sensorCacheTtl(), clock));
     }
 
     @Bean

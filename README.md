@@ -101,7 +101,7 @@ Każdą właściwość z `application.yaml` można nadpisać zmienną środowisk
 | `aqm.sources.gios.concurrency` | `4` | Liczba równoległych zapytań o pomiary |
 | `aqm.sources.gios.station-page-size` | `1000` | Rozmiar strony listy stacji |
 | `aqm.sources.gios.readings-per-sensor` | `6` | Ile ostatnich godzin pobierać na stanowisko w cyklu |
-| `aqm.sources.gios.sensor-cache-ttl` | `24h` | Jak długo trzymać w pamięci listę stanowisk stacji |
+| `aqm.sources.gios.sensor-cache-ttl` | `24h` | Jak długo trzymać w pamięci listę stanowisk stacji oraz to, które stanowiska są manualne (o nie nie pytamy w każdym cyklu) |
 | `aqm.sources.gios.retry.max-retries` / `initial-delay` / `multiplier` | `3` / `500ms` / `2.0` | Ponawianie nieudanych zapytań (błędy sieci, 5xx, 429) |
 | `aqm.ingest.bounds.min-lat` / `max-lat` | `48.9` / `55.0` | Dozwolony zakres szerokości geograficznej stacji |
 | `aqm.ingest.bounds.min-lon` / `max-lon` | `14.0` / `24.3` | Dozwolony zakres długości geograficznej stacji |

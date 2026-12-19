@@ -62,7 +62,8 @@ class GiosSourceTest{
     private GiosSource source(String... overrides){
         GiosProperties properties = GiosTestProperties.bindFast(wireMock.baseUrl() + API_PREFIX, overrides);
         GiosClientConfig config = new GiosClientConfig();
-        GiosApiClient client = new GiosApiClient(config.giosRestClient(properties), config.giosRetryTemplate(properties), properties.stationPageSize());
+        GiosApiClient client = new GiosApiClient(config.giosRestClient(properties), config.giosRetryTemplate(properties), properties.stationPageSize(),
+                new GiosManualSensors(properties.sensorCacheTtl(), clock));
 
         return new GiosSource(client, properties, clock);
     }
@@ -153,6 +154,25 @@ class GiosSourceTest{
         assertThat(stations).hasSize(1);
         assertThat(stations.get(0).externalId()).isEqualTo("9177");
         assertThat(stations.get(0).readings()).isEmpty();
+    }
+
+    @Test
+    void doesNotAskAgainAboutManualSensorsUntilTheyExpire(){
+        ok(wireMock, STATIONS, stationsPage(1, station(9177, "Głogów, ul. Wita Stwosza", "51.66", "16.07")));
+        ok(wireMock, "/station/sensors/9177?page=0&size=200", sensorsPage(1, sensor(14795, "PM10")));
+        badRequest(wireMock, "/data/getData/14795?size=6", GiosFixtures.read("manual-sensor-error.json"));
+        GiosSource source = source("sensor-cache-ttl", "1h");
+
+        source.fetch();
+        List<StationReading> second = source.fetch();
+
+        verifyRequestCount(1, "/data/getData/14795");
+        assertThat(second).singleElement()
+                .satisfies(station -> assertThat(station.readings()).isEmpty());
+
+        clock.advance(Duration.ofHours(1));
+        source.fetch();
+        verifyRequestCount(2, "/data/getData/14795");
     }
 
     @Test

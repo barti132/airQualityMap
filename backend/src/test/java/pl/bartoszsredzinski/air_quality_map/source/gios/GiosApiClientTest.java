@@ -5,6 +5,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.web.client.HttpServerErrorException;
 
+import pl.bartoszsredzinski.air_quality_map.support.MutableClock;
+
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor;
@@ -27,11 +31,14 @@ class GiosApiClientTest{
     @RegisterExtension
     static WireMockExtension wireMock = WireMockExtension.newInstance().options(wireMockConfig().dynamicPort()).build();
 
+    private final MutableClock clock = new MutableClock(Instant.parse("2026-12-02T10:00:00Z"));
+
     private GiosApiClient client(String... overrides){
         GiosProperties properties = GiosTestProperties.bindFast(wireMock.baseUrl() + API_PREFIX, overrides);
         GiosClientConfig config = new GiosClientConfig();
 
-        return new GiosApiClient(config.giosRestClient(properties), config.giosRetryTemplate(properties), properties.stationPageSize());
+        return new GiosApiClient(config.giosRestClient(properties), config.giosRetryTemplate(properties), properties.stationPageSize(),
+                new GiosManualSensors(properties.sensorCacheTtl(), clock));
     }
 
     private void verifyRequests(int expected, String path){
@@ -107,6 +114,68 @@ class GiosApiClientTest{
 
         assertThat(client().fetchMeasurements(14795, 6)).isEmpty();
         verifyRequests(1, "/data/getData/14795?size=6");
+    }
+
+    // Takich stanowisk jest ponad jedna czwarta, więc pytanie o nie w każdym cyklu to stracone zapytania.
+    @Test
+    void doesNotAskAgainAboutAManualSensor(){
+        badRequest(wireMock, "/data/getData/14795?size=6", GiosFixtures.read("manual-sensor-error.json"));
+        GiosApiClient client = client();
+
+        assertThat(client.fetchMeasurements(14795, 6)).isEmpty();
+        assertThat(client.fetchMeasurements(14795, 6)).isEmpty();
+
+        verifyRequests(1, "/data/getData/14795?size=6");
+    }
+
+    @Test
+    void asksAgainAboutAManualSensorOnceTheMemoryExpires(){
+        badRequest(wireMock, "/data/getData/14795?size=6", GiosFixtures.read("manual-sensor-error.json"));
+        GiosApiClient client = client("sensor-cache-ttl", "1h");
+
+        client.fetchMeasurements(14795, 6);
+        clock.advance(Duration.ofMinutes(59));
+        client.fetchMeasurements(14795, 6);
+        verifyRequests(1, "/data/getData/14795?size=6");
+
+        clock.advance(Duration.ofMinutes(1));
+        client.fetchMeasurements(14795, 6);
+        verifyRequests(2, "/data/getData/14795?size=6");
+    }
+
+    @Test
+    void remembersEachManualSensorSeparately(){
+        badRequest(wireMock, "/data/getData/14795?size=6", GiosFixtures.read("manual-sensor-error.json"));
+        badRequest(wireMock, "/data/getData/14796?size=6", GiosFixtures.read("manual-sensor-error.json"));
+        GiosApiClient client = client();
+
+        client.fetchMeasurements(14795, 6);
+        client.fetchMeasurements(14796, 6);
+
+        verifyRequests(1, "/data/getData/14795?size=6");
+        verifyRequests(1, "/data/getData/14796?size=6");
+    }
+
+    @Test
+    void keepsAskingAboutAnAutomaticSensor(){
+        ok(wireMock, "/data/getData/50?size=6", GiosFixtures.read("data-sensor-50.json"));
+        GiosApiClient client = client();
+
+        client.fetchMeasurements(50, 6);
+        client.fetchMeasurements(50, 6);
+
+        verifyRequests(2, "/data/getData/50?size=6");
+    }
+
+    @Test
+    void doesNotRememberASensorAfterAnotherBadRequest(){
+        badRequest(wireMock, "/data/getData/5?size=6", "{\"error_code\":\"API-ERR-000001\",\"error_reason\":\"something else\"}");
+        GiosApiClient client = client();
+
+        assertThatThrownBy(() -> client.fetchMeasurements(5, 6)).isInstanceOf(GiosApiException.class);
+        assertThatThrownBy(() -> client.fetchMeasurements(5, 6)).isInstanceOf(GiosApiException.class);
+
+        verifyRequests(2, "/data/getData/5?size=6");
     }
 
     @Test
