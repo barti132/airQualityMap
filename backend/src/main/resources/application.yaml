@@ -7,6 +7,10 @@ spring:
       maximum-pool-size: 4
 
 aqm:
+  ingest:
+    scheduler-enabled: true
+    interval: PT30M
+    initial-delay: PT5S
   sources:
     gios:
       enabled: true

@@ -3,6 +3,8 @@ logging:
     org.flywaydb: WARN
 
 aqm:
+  ingest:
+    scheduler-enabled: false
   sources:
     gios:
       enabled: false
