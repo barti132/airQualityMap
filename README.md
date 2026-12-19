@@ -4,7 +4,7 @@ Aplikacja webowa pokazująca na mapie aktualną jakość powietrza w Polsce, na 
 
 ## Status
 
-W budowie. Gotowy jest szkielet backendu: Spring Boot, SQLite z migracjami Flyway, obraz Dockera i lokalne uruchomienie przez Docker Compose. Kolejne kroki: pobieranie danych (GIOŚ, Sensor.Community), API stacji, frontend z mapą, alerty e-mail.
+W budowie. Gotowe są: szkielet backendu (Spring Boot, SQLite z migracjami Flyway, obraz Dockera, Docker Compose), adapter GIOŚ oraz cykliczne pobieranie danych z zapisem do bazy. Kolejne kroki: API stacji i indeks EAQI, frontend z mapą, drugie źródło (Sensor.Community), alerty e-mail.
 
 ## Stack
 
@@ -56,6 +56,14 @@ Na Windowsie w PowerShell: `$env:SPRING_PROFILES_ACTIVE="local"; .\mvnw.cmd spri
 
 Domyślna ścieżka bazy jest względna (`./data/air-quality.db`), więc aplikację trzeba uruchamiać z katalogu `backend/` (w IntelliJ: *Working directory* = `backend`). Inną ścieżkę ustawisz zmienną `AQM_DB_PATH`.
 
+## Pobieranie danych
+
+Backend pobiera aktualne pomiary ze stacji GIOŚ (PM2.5, PM10, NO2, O3, SO2) 5 sekund po starcie, a potem co 30 minut (odstęp liczony od końca poprzedniego cyklu). Przed zapisem odrzuca oczywiste błędy: wartości ujemne lub nierealnie duże oraz stacje o współrzędnych poza Polską. Całość trafia do bazy w jednej transakcji. Gdy źródło jest niedostępne albo zwróci pustą listę, w bazie zostają poprzednie dane.
+
+**Uwaga:** po starcie aplikacja łączy się z publicznym API `api.gios.gov.pl`, także przy `docker compose up`. Pierwszy cykl to ok. 1200 zapytań i trwa ok. 2,3 minuty (w pomiarze: 289 stacji, 3644 odczyty). Harmonogram wyłączysz zmienną `AQM_INGEST_SCHEDULER_ENABLED=false`.
+
+Część stacji nie ma bieżących wyników, bo mierzą tylko ręcznie (wyniki dochodzą po tygodniach). Takie stacje są zapisane bez pomiarów (w pomiarze: 80 z 289).
+
 ## Testy
 
 ```bash
@@ -63,7 +71,7 @@ cd backend
 ./mvnw verify
 ```
 
-Testy integracyjne używają tymczasowego pliku SQLite, więc nie wymagają Dockera ani osobnej bazy i nie dotykają bazy deweloperskiej.
+Testy integracyjne używają tymczasowego pliku SQLite, więc nie wymagają Dockera ani osobnej bazy i nie dotykają bazy deweloperskiej. Zewnętrzne API jest w testach zastępowane serwerem WireMock, więc testy nie łączą się z siecią.
 
 ## Konfiguracja
 
@@ -75,7 +83,34 @@ Konfiguracja przez zmienne środowiskowe. Sekretów nie umieszczamy w repozytori
 | `BACKEND_PORT` | Compose | `8080` | Port backendu na hoście |
 | `BACKEND_MEM_LIMIT` | Compose | `512m` | Limit pamięci kontenera; sterta JVM to 75% tej wartości |
 | `AQM_DB_PATH` | backend | `./data/air-quality.db` (w obrazie `/data/air-quality.db`) | Ścieżka do pliku SQLite |
+| `AQM_INGEST_SCHEDULER_ENABLED` | Compose, backend | `true` | Czy backend sam pobiera dane; `false` wyłącza cykl |
+| `AQM_INGEST_INTERVAL` | backend | `PT30M` | Odstęp między cyklami (ISO-8601) |
+| `AQM_INGEST_INITIAL_DELAY` | backend | `PT5S` | Opóźnienie pierwszego cyklu po starcie |
+| `AQM_SOURCES_GIOS_ENABLED` | backend | `true` | Czy pobierać dane z GIOŚ |
+
+Compose przekazuje do kontenera tylko zmienne z tabeli oznaczone `Compose`; pozostałe działają przy uruchomieniu bez Dockera albo po dopisaniu ich do sekcji `environment` w `docker-compose.yml`.
+
+### Pozostałe właściwości
+
+Każdą właściwość z `application.yaml` można nadpisać zmienną środowiskową: kropki zamieniamy na `_`, myślniki usuwamy, litery wielkie (np. `aqm.sources.gios.read-timeout` to `AQM_SOURCES_GIOS_READTIMEOUT`).
+
+| Właściwość | Domyślnie | Opis |
+|---|---|---|
+| `aqm.sources.gios.base-url` | `https://api.gios.gov.pl/pjp-api/v1/rest` | Adres API GIOŚ |
+| `aqm.sources.gios.connect-timeout` / `read-timeout` | `5s` / `15s` | Limity czasu połączenia i odpowiedzi |
+| `aqm.sources.gios.concurrency` | `4` | Liczba równoległych zapytań o pomiary |
+| `aqm.sources.gios.station-page-size` | `1000` | Rozmiar strony listy stacji |
+| `aqm.sources.gios.readings-per-sensor` | `6` | Ile ostatnich godzin pobierać na stanowisko w cyklu |
+| `aqm.sources.gios.sensor-cache-ttl` | `24h` | Jak długo trzymać w pamięci listę stanowisk stacji |
+| `aqm.sources.gios.retry.max-retries` / `initial-delay` / `multiplier` | `3` / `500ms` / `2.0` | Ponawianie nieudanych zapytań (błędy sieci, 5xx, 429) |
+| `aqm.ingest.bounds.min-lat` / `max-lat` | `48.9` / `55.0` | Dozwolony zakres szerokości geograficznej stacji |
+| `aqm.ingest.bounds.min-lon` / `max-lon` | `14.0` / `24.3` | Dozwolony zakres długości geograficznej stacji |
+| `aqm.ingest.max-values.<parametr>` | PM25 1000, PM10 2000, NO2 1000, O3 1000, SO2 2000 | Górny próg stężenia w µg/m³; większe odczyty są odrzucane |
 
 ## Baza danych
 
 SQLite w trybie WAL (jeden proces zapisujący), schemat zarządzany migracjami Flyway w `backend/src/main/resources/db/migration`. Czasy są przechowywane jako epoch seconds w UTC.
+
+## Źródła danych
+
+Dane o jakości powietrza pochodzą z publicznego API Głównego Inspektoratu Ochrony Środowiska (GIOŚ), `api.gios.gov.pl`. Regulamin portalu wymaga wskazania źródła danych, więc interfejs pokaże je przy każdej stacji.

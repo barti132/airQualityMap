@@ -10,6 +10,8 @@ services:
     environment:
       # Domyślnie prod (bezpieczniej, gdy zapomnisz o .env); lokalnie ustaw w .env: local.
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      # Po starcie backend sam pobiera dane z publicznego API GIOŚ; false wyłącza harmonogram.
+      AQM_INGEST_SCHEDULER_ENABLED: ${AQM_INGEST_SCHEDULER_ENABLED:-true}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     volumes:
