@@ -188,6 +188,16 @@ class StationControllerTest{
                 .andExpect(jsonPath("$.status").value(405));
     }
 
+    // Endpoint deklaruje produces=application/json, więc inny typ odpowiedzi jest niedostępny.
+    @Test
+    void clientThatAcceptsOnlyXmlGetsNotAcceptable() throws Exception{
+        mockMvc.perform(get("/api/stations").param("bbox", "14,49,24.3,55")
+                        .accept(MediaType.APPLICATION_XML))
+                .andExpect(status().isNotAcceptable());
+
+        verifyNoInteractions(service);
+    }
+
     @Test
     void unknownPathIsAProblemDetail() throws Exception{
         mockMvc.perform(get("/api/nope"))

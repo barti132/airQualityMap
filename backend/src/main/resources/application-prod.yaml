@@ -2,3 +2,8 @@ logging:
   level:
     root: INFO
     pl.bartoszsredzinski: INFO
+
+springdoc:
+  swagger-ui:
+    # Interfejsu Swagger UI nie wystawiamy na produkcji; sama specyfikacja (/v3/api-docs) zostaje.
+    enabled: false

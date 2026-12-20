@@ -101,6 +101,10 @@ curl "http://localhost:8080/api/stations?bbox=19.8,49.9,20.2,50.2"
 - `measuredAt` jest w UTC (ISO-8601); w bazie czasy to epoch seconds.
 - Błędy mają format `application/problem+json` (RFC 9457), np. `400` dla niepoprawnego `bbox`.
 
+### Dokumentacja OpenAPI
+
+Specyfikacja OpenAPI 3.1 jest pod `GET /v3/api-docs`, a interaktywna dokumentacja (Swagger UI) pod `/swagger-ui/index.html`. Z tej specyfikacji frontend generuje klienta API. Na produkcji (profil `prod`) Swagger UI jest wyłączony, a specyfikacja zostaje.
+
 ## Testy
 
 ```bash
