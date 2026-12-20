@@ -4,7 +4,7 @@ Aplikacja webowa pokazująca na mapie aktualną jakość powietrza w Polsce, na 
 
 ## Status
 
-W budowie. Gotowe są: szkielet backendu (Spring Boot, SQLite z migracjami Flyway, obraz Dockera, Docker Compose), adapter GIOŚ oraz cykliczne pobieranie danych z zapisem do bazy. Kolejne kroki: API stacji i indeks EAQI, frontend z mapą, drugie źródło (Sensor.Community), alerty e-mail.
+W budowie. Gotowe są: szkielet backendu (Spring Boot, SQLite z migracjami Flyway, obraz Dockera, Docker Compose), adapter GIOŚ, cykliczne pobieranie danych z zapisem do bazy oraz API stacji z indeksem EAQI. Kolejne kroki: frontend z mapą, historia pomiarów, drugie źródło (Sensor.Community), alerty e-mail.
 
 ## Stack
 
@@ -64,6 +64,43 @@ Backend pobiera aktualne pomiary ze stacji GIOŚ (PM2.5, PM10, NO2, O3, SO2) 5 s
 
 Część stacji nie ma bieżących wyników, bo mierzą tylko ręcznie (wyniki dochodzą po tygodniach). Takie stacje są zapisane bez pomiarów (w pomiarze: 80 z 289).
 
+## API
+
+`GET /api/stations?bbox=minLon,minLat,maxLon,maxLat[&source=gios]` zwraca aktywne stacje w obszarze (brzegi włącznie) z aktualnymi pomiarami i poziomem europejskiego indeksu EAQI.
+
+| Parametr | Opis |
+|---|---|
+| `bbox` | wymagany; cztery liczby dziesiętne rozdzielone przecinkami, np. `14,49,24.3,55` |
+| `source` | opcjonalny identyfikator źródła (litery, cyfry, `_`, `-`; do 50 znaków), np. `gios`; bez niego wszystkie źródła |
+
+```bash
+curl "http://localhost:8080/api/stations?bbox=19.8,49.9,20.2,50.2"
+```
+
+```json
+[
+  {
+    "id": 1,
+    "sourceId": "gios",
+    "sourceType": "REFERENCE",
+    "name": "Kraków, ul. Bujaka",
+    "lat": 50.01,
+    "lon": 19.95,
+    "level": "FAIR",
+    "complete": true,
+    "readings": [
+      {"parameter": "PM10", "value": 21.5, "unit": "µg/m³", "measuredAt": "2026-12-19T22:00:00Z", "level": "FAIR"}
+    ]
+  }
+]
+```
+
+- `level` to najgorszy poziom z aktualnych pomiarów (`GOOD`, `FAIR`, `MODERATE`, `POOR`, `VERY_POOR`, `EXTREMELY_POOR`) albo `null`, gdy stacja nie ma aktualnych pomiarów. Kolory poziomów dobiera frontend.
+- Pomiar starszy niż `aqm.index.max-reading-age` (domyślnie 3 godziny) jest pomijany, więc stacja bez świeżych danych ma pustą listę `readings`.
+- `complete` mówi, czy stacja ma parametry wystarczające do pełnego indeksu (PM2.5 lub PM10 oraz NO2).
+- `measuredAt` jest w UTC (ISO-8601); w bazie czasy to epoch seconds.
+- Błędy mają format `application/problem+json` (RFC 9457), np. `400` dla niepoprawnego `bbox`.
+
 ## Testy
 
 ```bash
@@ -106,6 +143,8 @@ Każdą właściwość z `application.yaml` można nadpisać zmienną środowisk
 | `aqm.ingest.bounds.min-lat` / `max-lat` | `48.9` / `55.0` | Dozwolony zakres szerokości geograficznej stacji |
 | `aqm.ingest.bounds.min-lon` / `max-lon` | `14.0` / `24.3` | Dozwolony zakres długości geograficznej stacji |
 | `aqm.ingest.max-values.<parametr>` | PM25 1000, PM10 2000, NO2 1000, O3 1000, SO2 2000 | Górny próg stężenia w µg/m³; większe odczyty są odrzucane |
+| `aqm.index.max-reading-age` | `3h` | Pomiary starsze niż to są pomijane w odpowiedzi API i w indeksie |
+| `aqm.index.thresholds.<parametr>` | tabela EAQI w `application.yaml` | Pięć górnych granic pasm w µg/m³ na parametr (ETC HE Report 2024/17, tabela 5.2); brak lub błąd wywala start |
 
 ## Baza danych
 
