@@ -4,12 +4,12 @@ Aplikacja webowa pokazująca na mapie aktualną jakość powietrza w Polsce, na 
 
 ## Status
 
-W budowie. Gotowe są: szkielet backendu (Spring Boot, SQLite z migracjami Flyway, obraz Dockera, Docker Compose), adapter GIOŚ, cykliczne pobieranie danych z zapisem do bazy oraz API stacji z indeksem EAQI. Kolejne kroki: frontend z mapą, historia pomiarów, drugie źródło (Sensor.Community), alerty e-mail.
+W budowie. Gotowe są: szkielet backendu (Spring Boot, SQLite z migracjami Flyway, obraz Dockera, Docker Compose), adapter GIOŚ, cykliczne pobieranie danych z zapisem do bazy, API stacji z indeksem EAQI oraz szkielet frontendu. Kolejne kroki: mapa we frontendzie, historia pomiarów, drugie źródło (Sensor.Community), alerty e-mail.
 
 ## Stack
 
 - **Backend:** Java 21, Spring Boot, Maven (wrapper `mvnw`), SQLite + Flyway
-- **Frontend:** Angular + Leaflet (jeszcze nie utworzony)
+- **Frontend:** Angular 22, TypeScript, testy w Vitest; mapa Leaflet w przygotowaniu
 - **Uruchomienie:** Docker, Docker Compose
 - **Docelowo:** AWS Lightsail, SES, Litestream (backup bazy do S3), GitHub Actions
 
@@ -17,11 +17,10 @@ W budowie. Gotowe są: szkielet backendu (Spring Boot, SQLite z migracjami Flywa
 
 ```
 backend/              Spring Boot + Maven (Dockerfile w środku)
+frontend/             Angular (interfejs)
 docker-compose.yml    lokalne uruchomienie backendu
 .env.example          szablon zmiennych dla Compose
 ```
-
-Katalog `frontend/` dojdzie wraz z interfejsem.
 
 ## Uruchomienie lokalne
 
@@ -55,6 +54,20 @@ SPRING_PROFILES_ACTIVE=local ./mvnw spring-boot:run
 Na Windowsie w PowerShell: `$env:SPRING_PROFILES_ACTIVE="local"; .\mvnw.cmd spring-boot:run`.
 
 Domyślna ścieżka bazy jest względna (`./data/air-quality.db`), więc aplikację trzeba uruchamiać z katalogu `backend/` (w IntelliJ: *Working directory* = `backend`). Inną ścieżkę ustawisz zmienną `AQM_DB_PATH`.
+
+### Frontend
+
+Wymagania: Node.js w linii `22.22.3+`, `24.15+` lub `26` oraz npm. Docker Compose nie uruchamia jeszcze frontendu.
+
+```bash
+cd frontend
+npm ci
+npm start
+```
+
+Interfejs jest pod `http://localhost:4200` (na razie strona z zaślepką mapy). Serwer deweloperski przekazuje zapytania `/api` do `http://localhost:8080` (plik `frontend/proxy.conf.json`), więc backend musi działać osobno, a CORS nie jest potrzebny.
+
+Build produkcyjny: `npm run build`, wynik w `frontend/dist/frontend/browser`.
 
 ## Pobieranie danych
 
@@ -107,12 +120,22 @@ Specyfikacja OpenAPI 3.1 jest pod `GET /v3/api-docs`, a interaktywna dokumentacj
 
 ## Testy
 
+Backend:
+
 ```bash
 cd backend
 ./mvnw verify
 ```
 
 Testy integracyjne używają tymczasowego pliku SQLite, więc nie wymagają Dockera ani osobnej bazy i nie dotykają bazy deweloperskiej. Zewnętrzne API jest w testach zastępowane serwerem WireMock, więc testy nie łączą się z siecią.
+
+Frontend:
+
+```bash
+cd frontend
+npm run test:ci             # jednorazowo; `npm test` zostaje w trybie obserwowania
+npx prettier --check .      # formatowanie
+```
 
 ## Konfiguracja
 
